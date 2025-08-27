@@ -31,11 +31,12 @@
   body{
     margin:0; font-family:Inter,Segoe UI,Roboto,Arial;
     background: linear-gradient(180deg,var(--bg-gradient) 0%,var(--bg) 100%);
-    color:var(--text); padding:28px; display:flex; justify-content:center;
+    color:var(--text); padding:20px; display:flex; justify-content:center;
     transition: background 0.25s, color 0.25s;
-  }
+    min-height: 100vh; 
   .app{
-    width:980px; max-width:96%; background:var(--card);
+    width:980px; max-width:100%; 
+    background:var(--card);
     border-radius:12px; box-shadow:0 10px 30px rgba(15,23,42,.12);
     padding:20px; position:relative;
     transition: background 0.25s;
@@ -53,8 +54,8 @@
     border:1px solid var(--border); background:var(--bg); color:var(--text);
     transition: background 0.25s, color 0.25s, border 0.25s;
   }
-  .row{display:flex; gap:8px}
-  .row > *{flex:1}
+  .row{display:flex; gap:8px; flex-wrap: wrap;} 
+  .row > *{flex:1; min-width: 120px;} 
   button{
     background:var(--accent); color:white; padding:8px 12px;
     border-radius:8px; border:none; cursor:pointer;
@@ -83,7 +84,7 @@
     padding:10px;border-radius:8px;background:var(--bg);
     border:1px solid var(--border);color:var(--muted)
   }
-  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;} 
   .footer{margin-top:12px;font-size:0.85rem;color:var(--muted)}
   .inline{display:inline-block}
   .participants-list{
@@ -99,6 +100,51 @@
     position:absolute; top:12px; right:12px;
     background:var(--accent); color:#fff; border:none;
     padding:6px 12px; border-radius:8px; cursor:pointer;
+    z-index: 10; 
+  }
+
+
+  @media (max-width: 768px) {
+    .grid {
+      grid-template-columns: 1fr; 
+    .app {
+      padding: 15px; 
+    }
+    body {
+      padding: 15px; 
+    }
+    .row > * {
+      flex: 1 1 100%; 
+      min-width: unset; 
+    }
+    .controls button {
+      flex: 1 1 auto;
+    }
+    #themeToggle {
+      position: static; 
+      margin-bottom: 15px; 
+      width: 100%; 
+    }
+  }
+
+  @media (max-width: 480px) {
+    h1 {
+      font-size: 1.1rem; 
+    }
+    .app {
+      border-radius: 0;
+      box-shadow: none;
+    }
+    body {
+      padding: 0;
+    }
+    .list-item {
+      flex-direction: column; 
+      align-items: flex-start;
+    }
+    .list-item button {
+      margin-top: 5px;
+    }
   }
 </style>
 </head>
@@ -119,16 +165,16 @@
 
         <div class="panel" style="margin-top:14px">
           <h3 style="margin-top:0">Add Expense</h3>
-          <label>Title</label>
+          <label for="expenseTitle">Title</label>
           <input id="expenseTitle" type="text" placeholder="Dinner, Taxi, Groceries..." />
 
           <div class="row" style="margin-top:8px">
             <div>
-              <label>Payer</label>
+              <label for="payerSelect">Payer</label>
               <select id="payerSelect"><option value="">-- add a friend --</option></select>
             </div>
             <div>
-              <label>Amount</label>
+              <label for="amount">Amount</label>
               <input id="amount" type="number" min="0" step="0.01" placeholder="0.00" />
             </div>
           </div>
@@ -502,4 +548,3 @@
 </script>
 </body>
 </html>
-
