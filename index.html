@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Expense Splitter</title>
+<style>
+  :root {
+    --bg:#f4f7fb;
+    --bg-gradient:#eef2ff;
+    --card:#fff;
+    --muted:#6b7280;
+    --accent:#4f46e5;
+    --text:#111;
+    --border:#e2e8f0;
+    --list-border:#f1f5fb;
+  }
+
+  [data-theme="dark"] {
+    --bg:#0f172a;
+    --bg-gradient:#1e293b;
+    --card:#1e293b;
+    --muted:#94a3b8;
+    --accent:#6366f1;
+    --text:#f1f5f9;
+    --border:#334155;
+    --list-border:#475569;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Inter,Segoe UI,Roboto,Arial;
+    background: linear-gradient(180deg,var(--bg-gradient) 0%,var(--bg) 100%);
+    color:var(--text); padding:28px; display:flex; justify-content:center;
+    transition: background 0.25s, color 0.25s;
+  }
+  .app{
+    width:980px; max-width:96%; background:var(--card);
+    border-radius:12px; box-shadow:0 10px 30px rgba(15,23,42,.12);
+    padding:20px; position:relative;
+    transition: background 0.25s;
+  }
+  h1{margin:0 0 12px;font-size:1.25rem}
+  .grid{display:grid; grid-template-columns:1fr 320px; gap:18px}
+  .panel{
+    background:var(--card);
+    padding:14px; border-radius:10px; border:1px solid var(--border);
+    transition: background 0.25s, border 0.25s;
+  }
+  label{display:block;font-size:0.85rem;color:var(--muted); margin-bottom:6px}
+  input[type="text"], input[type="number"], select, textarea{
+    width:100%; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--border); background:var(--bg); color:var(--text);
+    transition: background 0.25s, color 0.25s, border 0.25s;
+  }
+  .row{display:flex; gap:8px}
+  .row > *{flex:1}
+  button{
+    background:var(--accent); color:white; padding:8px 12px;
+    border-radius:8px; border:none; cursor:pointer;
+    transition: background 0.15s;
+  }
+  button:hover{opacity:0.95}
+  button.ghost{
+    background:transparent;color:var(--accent); border:1px solid var(--border);
+  }
+  ul{padding-left:16px;margin:0}
+  .list-item{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:6px 0;border-bottom:1px dashed var(--list-border);
+    color:var(--text);
+  }
+  .small{font-size:0.9rem;color:var(--muted)}
+  .balances{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .balance-row{
+    display:flex;justify-content:space-between;padding:8px;border-radius:8px;
+    background:var(--bg);border:1px solid var(--border); color:var(--text);
+  }
+  .positive{color:#22c55e;font-weight:700}
+  .negative{color:#ef4444;font-weight:700}
+  .settlements{margin-top:10px}
+  .muted-block{
+    padding:10px;border-radius:8px;background:var(--bg);
+    border:1px solid var(--border);color:var(--muted)
+  }
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .footer{margin-top:12px;font-size:0.85rem;color:var(--muted)}
+  .inline{display:inline-block}
+  .participants-list{
+    max-height:120px; overflow:auto; padding:6px;
+    border-radius:8px; border:1px solid var(--border);
+    background:var(--card); color:var(--text);
+  }
+  .participants-list label{
+    display:flex;align-items:center;gap:8px;padding:6px;margin:0;
+  }
+  .helper{font-size:0.82rem;color:var(--muted); margin-top:6px}
+  #themeToggle {
+    position:absolute; top:12px; right:12px;
+    background:var(--accent); color:#fff; border:none;
+    padding:6px 12px; border-radius:8px; cursor:pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Expense Splitter App">
+    <button id="themeToggle">🌙 Dark</button>
+    <h1>Expense Splitter 💰</h1>
+    <div class="grid">
+      <div>
+        <div class="panel" id="friends-panel">
+          <h3 style="margin-top:0">Friends</h3>
+          <div class="row" style="margin-bottom:10px">
+            <input id="friendName" type="text" placeholder="Add friend name (e.g., Alice)" />
+            <button id="addFriendBtn">Add</button>
+          </div>
+          <div id="friendsList" class="muted-block">No friends yet. Add people to split with.</div>
+        </div>
+
+        <div class="panel" style="margin-top:14px">
+          <h3 style="margin-top:0">Add Expense</h3>
+          <label>Title</label>
+          <input id="expenseTitle" type="text" placeholder="Dinner, Taxi, Groceries..." />
+
+          <div class="row" style="margin-top:8px">
+            <div>
+              <label>Payer</label>
+              <select id="payerSelect"><option value="">-- add a friend --</option></select>
+            </div>
+            <div>
+              <label>Amount</label>
+              <input id="amount" type="number" min="0" step="0.01" placeholder="0.00" />
+            </div>
+          </div>
+
+          <div style="margin-top:8px">
+            <label>Participants (who share this expense)</label>
+            <div id="participants" class="participants-list"></div>
+            <div class="helper">By default it splits equally among selected participants. Use "custom shares" to set proportions.</div>
+          </div>
+
+          <div style="margin-top:10px">
+            <label><input id="customSharesToggle" type="checkbox"> Use custom shares</label>
+            <div id="sharesArea" style="display:none;margin-top:8px"></div>
+          </div>
+
+          <div class="controls" style="margin-top:12px">
+            <button id="addExpenseBtn">Add Expense</button>
+            <button id="clearExpensesBtn" class="ghost">Clear All Expenses</button>
+          </div>
+
+          <div id="expensesList" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3 style="margin-top:0">Summary</h3>
+          <div id="summary" class="muted-block">No expenses yet.</div>
+
+          <div class="balances" id="balancesArea" style="margin-top:10px"></div>
+          <div class="settlements" id="settlementsArea"></div>
+
+          <div style="margin-top:10px" class="controls">
+            <button id="calculateBtn">Calculate Settlements</button>
+            <button id="exportBtn" class="ghost">Export CSV</button>
+          </div>
+
+          <div class="footer">Tip: Click "Calculate Settlements" to produce minimal transactions to settle debts.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const friends = [];
+  const expenses = [];
+
+  const $ = id => document.getElementById(id);
+  const fmt = n => Math.round(Number(n) * 100) / 100;
+  const currency = n => '₹' + fmt(n).toFixed(2);
+
+  const friendsList = $('friendsList');
+  const payerSelect = $('payerSelect');
+  const participantsDiv = $('participants');
+  const sharesArea = $('sharesArea');
+  const customSharesToggle = $('customSharesToggle');
+  const expensesList = $('expensesList');
+  const summary = $('summary');
+  const balancesArea = $('balancesArea');
+  const settlementsArea = $('settlementsArea');
+
+  $('addFriendBtn').addEventListener('click', addFriend);
+  $('addExpenseBtn').addEventListener('click', addExpense);
+  $('clearExpensesBtn').addEventListener('click', clearExpenses);
+  $('calculateBtn').addEventListener('click', () => {
+    if (friends.length === 0) return alert('Add friends first.');
+    renderBalancesAndSettlements();
+  });
+  $('exportBtn').addEventListener('click', exportCSV);
+  customSharesToggle.addEventListener('change', () => {
+    sharesArea.style.display = customSharesToggle.checked ? 'block' : 'none';
+    renderSharesInputs();
+  });
+
+  function addFriend(){
+    const name = $('friendName').value.trim();
+    if (!name) return alert('Enter a name.');
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    friends.push({id, name});
+    $('friendName').value = '';
+    renderAll();
+  }
+
+  function renderFriends(){
+    if (friends.length === 0) {
+      friendsList.innerHTML = 'No friends yet. Add people to split with.';
+      return;
+    }
+    friendsList.innerHTML = '';
+    friends.forEach(f => {
+      const div = document.createElement('div');
+      div.className = 'list-item';
+      div.innerHTML = `<span>${escapeHtml(f.name)}</span>
+                       <div>
+                         <button class="ghost remove-friend" data-id="${f.id}" aria-label="remove ${escapeHtml(f.name)}">Remove</button>
+                       </div>`;
+      friendsList.appendChild(div);
+    });
+    Array.from(friendsList.querySelectorAll('.remove-friend')).forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const idx = friends.findIndex(x => x.id === id);
+        if (idx > -1){
+          friends.splice(idx,1);
+          for (const e of expenses){
+            e.participants = e.participants.filter(p => p.id !== id);
+            if (e.payerId === id) e.payerId = null;
+          }
+          renderAll();
+        }
+      });
+    });
+  }
+
+  function renderPayerOptions(){
+    payerSelect.innerHTML = '<option value="">-- select payer --</option>';
+    friends.forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f.id; opt.textContent = f.name;
+      payerSelect.appendChild(opt);
+    });
+  }
+
+  function renderParticipants(){
+    participantsDiv.innerHTML = '';
+    if (friends.length === 0){
+      participantsDiv.innerHTML = '<div class="small">Add friends to choose participants.</div>';
+      return;
+    }
+    friends.forEach(f => {
+      const id = f.id;
+      const label = document.createElement('label');
+      label.innerHTML = `<input type="checkbox" data-id="${id}" checked> ${escapeHtml(f.name)}`;
+      participantsDiv.appendChild(label);
+    });
+    Array.from(participantsDiv.querySelectorAll('input[type=checkbox]')).forEach(cb => {
+      cb.addEventListener('change', () => { renderSharesInputs(); });
+    });
+  }
+
+  function renderSharesInputs(){
+    sharesArea.innerHTML = '';
+    const checked = Array.from(participantsDiv.querySelectorAll('input[type=checkbox]')).filter(i => i.checked);
+    if (checked.length === 0){
+      sharesArea.innerHTML = '<div class="small">No participants selected.</div>';
+      return;
+    }
+    checked.forEach(ch => {
+      const pid = ch.dataset.id;
+      const person = friends.find(x => x.id === pid);
+      const wrapper = document.createElement('div');
+      wrapper.style.display='flex'; wrapper.style.gap='8px'; wrapper.style.marginBottom='6px';
+      const lbl = document.createElement('div'); lbl.style.minWidth='110px'; lbl.textContent = person.name;
+      const inp = document.createElement('input'); inp.type='number'; inp.min='0'; inp.step='0.01'; inp.value='1'; inp.dataset.id = pid;
+      wrapper.appendChild(lbl); wrapper.appendChild(inp);
+      sharesArea.appendChild(wrapper);
+    });
+  }
+
+  function addExpense(){
+    const title = $('expenseTitle').value.trim() || 'Expense';
+    const payerId = payerSelect.value || null;
+    const amount = parseFloat($('amount').value);
+    if (!amount || amount <= 0) return alert('Enter a valid amount > 0.');
+    const checked = Array.from(participantsDiv.querySelectorAll('input[type=checkbox]')).filter(i => i.checked);
+    if (checked.length === 0) return alert('Select at least one participant.');
+    const participants = checked.map(i => ({id: i.dataset.id, share: 1}));
+    if (customSharesToggle.checked) {
+      const sharesInputs = Array.from(sharesArea.querySelectorAll('input[type=number]'));
+      const sharesMap = {};
+      let totalShare = 0;
+      sharesInputs.forEach(si => { const v = parseFloat(si.value) || 0; sharesMap[si.dataset.id] = v; totalShare += v; });
+      if (totalShare <= 0) return alert('Custom shares must sum to more than 0.');
+      participants.forEach(p => p.share = sharesMap[p.id] || 0);
+    }
+    expenses.push({title, payerId, amount: fmt(amount), participants});
+    $('expenseTitle').value=''; $('amount').value='';
+    renderAll();
+  }
+
+  function clearExpenses(){
+    if (!confirm('Clear all expenses?')) return;
+    expenses.length = 0;
+    renderAll();
+  }
+
+  function renderExpenses(){
+    if (expenses.length === 0) {
+      expensesList.innerHTML = '<div class="small">No expenses added yet.</div>';
+      return;
+    }
+    expensesList.innerHTML = '';
+    expenses.forEach((e, idx) => {
+      const div = document.createElement('div');
+      const payerName = friends.find(f => f.id === e.payerId)?.name || '<no payer>';
+      const participantsNames = e.participants.map(p => friends.find(f => f.id === p.id)?.name || '?').join(', ');
+      div.className = 'list-item';
+      div.innerHTML = `<div>
+                         <div style="font-weight:700">${escapeHtml(e.title)} — ${currency(Number(e.amount))}</div>
+                         <div class="small">Paid by: ${escapeHtml(payerName)} · Shared: ${escapeHtml(participantsNames)}</div>
+                       </div>
+                       <div>
+                         <button class="ghost remove-expense" data-idx="${idx}">Remove</button>
+                       </div>`;
+      expensesList.appendChild(div);
+    });
+    Array.from(expensesList.querySelectorAll('.remove-expense')).forEach(b => {
+      b.addEventListener('click', () => {
+        const idx = Number(b.dataset.idx);
+        expenses.splice(idx,1);
+        renderAll();
+      });
+    });
+  }
+
+  function calculateBalances(){
+    const balanceMap = {};
+    friends.forEach(f => balanceMap[f.id] = 0);
+    for (const e of expenses){
+      if (!e || e.participants.length === 0) continue;
+      const totalShares = e.participants.reduce((s,p) => s + Number(p.share || 0), 0);
+      if (totalShares <= 0) continue;
+      for (const p of e.participants){
+        const shareVal = (Number(e.amount) * Number(p.share) / totalShares);
+        balanceMap[p.id] -= shareVal;
+      }
+      if (e.payerId) {
+        balanceMap[e.payerId] += Number(e.amount);
+      }
+    }
+    for (const k in balanceMap) balanceMap[k] = fmt(balanceMap[k]);
+    return balanceMap;
+  }
+
+  function settleDebts(balanceMap){
+    const credits = [], debts = [];
+    for (const id in balanceMap){
+      const amt = fmt(balanceMap[id]);
+      if (amt > 0.005) credits.push({id, amt});
+      else if (amt < -0.005) debts.push({id, amt: -amt});
+    }
+    credits.sort((a,b)=>b.amt - a.amt);
+    debts.sort((a,b)=>b.amt - a.amt);
+    const transactions = [];
+    let i = 0, j = 0;
+    while (i < debts.length && j < credits.length){
+      const debtor = debts[i];
+      const creditor = credits[j];
+      const settleAmt = Math.min(debtor.amt, creditor.amt);
+      transactions.push({from: debtor.id, to: creditor.id, amount: fmt(settleAmt)});
+      debtor.amt = fmt(debtor.amt - settleAmt);
+      creditor.amt = fmt(creditor.amt - settleAmt);
+      if (Math.abs(debtor.amt) < 0.01) i++;
+      if (Math.abs(creditor.amt) < 0.01) j++;
+    }
+    return transactions;
+  }
+
+  function renderSummary(){
+    const total = expenses.reduce((s,e)=>s + Number(e.amount), 0);
+    summary.innerHTML = `<div class="small">People: ${friends.length} · Expenses: ${expenses.length} · Total: ${currency(total)}</div>`;
+  }
+
+  function renderBalancesAndSettlements(){
+    balancesArea.innerHTML = '';
+    settlementsArea.innerHTML = '';
+    if (friends.length === 0) return;
+    const balances = calculateBalances();
+    for (const f of friends){
+      const bal = balances[f.id] || 0;
+      const row = document.createElement('div');
+      row.className = 'balance-row';
+      row.innerHTML = `<div>${escapeHtml(f.name)}</div><div class="${bal>=0 ? 'positive' : 'negative'}">${currency(Number(bal))}</div>`;
+      balancesArea.appendChild(row);
+    }
+    const tx = settleDebts(balances);
+    if (tx.length === 0){
+      settlementsArea.innerHTML = '<div class="muted-block" style="margin-top:8px">Everything is settled — no transactions needed.</div>';
+      return;
+    }
+    const container = document.createElement('div');
+    container.style.marginTop = '8px';
+    tx.forEach(t => {
+      const fromName = friends.find(f => f.id === t.from)?.name || '?';
+      const toName = friends.find(f => f.id === t.to)?.name || '?';
+      const div = document.createElement('div');
+      div.className = 'list-item';
+      div.innerHTML = `<div class="small">${escapeHtml(fromName)} pays ${escapeHtml(toName)}</div><div style="font-weight:700">${currency(Number(t.amount))}</div>`;
+      container.appendChild(div);
+    });
+    settlementsArea.appendChild(container);
+  }
+
+  function exportCSV(){
+    if (friends.length === 0) return alert('No data to export.');
+    const balances = calculateBalances();
+    let csv = 'Name,Balance\n';
+    friends.forEach(f => csv += `"${f.name.replace(/"/g,'""')}",${Number(balances[f.id]||0).toFixed(2)}\n`);
+    csv += '\nExpenses\nTitle,Payer,Amount,Participants\n';
+    expenses.forEach(e => {
+      const payerName = friends.find(f => f.id === e.payerId)?.name || '';
+      const partNames = e.participants.map(p => friends.find(f => f.id === p.id)?.name || '').join('; ');
+      csv += `"${e.title.replace(/"/g,'""')}","${payerName.replace(/"/g,'""')}",${Number(e.amount).toFixed(2)},"${partNames.replace(/"/g,'""')}"\n`;
+    });
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'balances.csv'; document.body.appendChild(a); a.click();
+    URL.revokeObjectURL(url); a.remove();
+  }
+
+  function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function renderAll(){
+    renderFriends();
+    renderPayerOptions();
+    renderParticipants();
+    renderExpenses();
+    renderSummary();
+    renderBalancesAndSettlements();
+    renderSharesInputs();
+  }
+
+  // (function seedDemo(){
+  //   const demoNames = ['Alice','Bob','Charlie'];
+  //   demoNames.forEach(n => {
+  //     const id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  //     friends.push({id,name:n});
+  //   });
+  //   expenses.push({
+  //     title:'Dinner',
+  //     payerId: friends[0].id,
+  //     amount: 1200,
+  //     participants: friends.map(f=>({id:f.id, share:1}))
+  //   });
+  //   expenses.push({
+  //     title:'Movie & snacks',
+  //     payerId: friends[1].id,
+  //     amount: 450,
+  //     participants: [
+  //       {id:friends[0].id, share:1},
+  //       {id:friends[1].id, share:1},
+  //       {id:friends[2].id, share:2}
+  //     ]
+  //   });
+  //   renderAll();
+  // })();
+  renderAll();
+
+  const toggleBtn = document.getElementById('themeToggle');
+  function setTheme(theme){
+    if(theme==="dark"){
+      document.documentElement.setAttribute('data-theme','dark');
+      toggleBtn.textContent = '☀️ Light';
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      toggleBtn.textContent = '🌙 Dark';
+    }
+    localStorage.setItem("theme",theme);
+  }
+  const saved = localStorage.getItem("theme");
+  if(saved) setTheme(saved);
+  else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) setTheme('dark');
+  toggleBtn.addEventListener('click', () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    setTheme(current==="dark" ? "light" : "dark");
+  });
+
+})();
+</script>
+</body>
+</html>
+
